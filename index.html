@@ -1,0 +1,450 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; }
+  .wrap { display: flex; flex-direction: column; align-items: center; padding: 1.5rem 0; background: var(--color-background-tertiary); }
+  .screen-label { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1rem; letter-spacing: 0.04em; }
+  .phone { width: 320px; background: #0F1923; border-radius: 40px; padding: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,0.08); position: relative; }
+  .notch { width: 90px; height: 20px; background: #0F1923; border-radius: 0 0 14px 14px; margin: 0 auto 4px; z-index: 10; position: relative; }
+  .screen { width: 100%; height: 560px; border-radius: 30px; overflow: hidden; background: #F5F7FA; position: relative; display: flex; flex-direction: column; }
+  .page { display: none; flex-direction: column; height: 100%; }
+  .page.active { display: flex; }
+
+  /* Status bar */
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px 4px; background: inherit; flex-shrink: 0; }
+  .status-time { font-size: 12px; font-weight: 600; color: #1B2A3B; }
+  .status-icons { font-size: 10px; color: #1B2A3B; display: flex; gap: 4px; }
+
+  /* Nav tabs */
+  .nav { display: flex; background: #fff; border-top: 1px solid #E8ECF0; padding: 6px 4px 10px; flex-shrink: 0; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; border: none; background: none; padding: 4px 0; }
+  .nav-icon { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .nav-icon svg { width: 16px; height: 16px; }
+  .nav-label { font-size: 9px; font-weight: 500; color: #9BA8B5; }
+  .nav-btn.active .nav-icon { background: #1B5E9B; }
+  .nav-btn.active .nav-icon svg path, .nav-btn.active .nav-icon svg circle, .nav-btn.active .nav-icon svg rect { fill: #fff; }
+  .nav-btn.active .nav-label { color: #1B5E9B; }
+
+  /* Scrollable content */
+  .content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .content::-webkit-scrollbar { width: 0; }
+
+  /* Common elements */
+  .card { background: #fff; border-radius: 16px; padding: 14px; }
+  .card-title { font-size: 11px; font-weight: 600; color: #9BA8B5; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .page-header { padding: 10px 14px 6px; flex-shrink: 0; }
+  .page-title { font-size: 20px; font-weight: 700; color: #1B2A3B; }
+  .page-sub { font-size: 12px; color: #9BA8B5; margin-top: 1px; }
+
+  /* ── PAGE 1: HOME ── */
+  #home { background: #F5F7FA; }
+  .home-header { background: #1B5E9B; padding: 14px 14px 20px; flex-shrink: 0; }
+  .home-greeting { font-size: 11px; color: rgba(255,255,255,0.7); }
+  .home-name { font-size: 18px; font-weight: 700; color: #fff; margin-top: 1px; }
+  .home-date { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+  .cal-ring-wrap { display: flex; justify-content: center; align-items: center; padding: 14px 0 10px; flex-direction: column; gap: 6px; }
+  .ring-labels { display: flex; gap: 20px; }
+  .ring-label { text-align: center; }
+  .ring-label-val { font-size: 15px; font-weight: 700; color: #1B2A3B; }
+  .ring-label-txt { font-size: 10px; color: #9BA8B5; }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card { background: #fff; border-radius: 14px; padding: 12px; }
+  .stat-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .stat-val { font-size: 18px; font-weight: 700; color: #1B2A3B; }
+  .stat-label { font-size: 10px; color: #9BA8B5; margin-top: 1px; }
+  .stat-bar-wrap { height: 4px; background: #F0F2F5; border-radius: 2px; margin-top: 8px; }
+  .stat-bar { height: 4px; border-radius: 2px; }
+  .sync-row { display: flex; align-items: center; justify-content: space-between; background: #EBF3FF; border-radius: 12px; padding: 10px 12px; }
+  .sync-text { font-size: 11px; color: #1B5E9B; font-weight: 500; }
+  .sync-btn { font-size: 10px; background: #1B5E9B; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  /* ── PAGE 2: FOOD LOG ── */
+  .search-bar { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 9px 12px; }
+  .search-bar input { border: none; background: none; font-size: 13px; flex: 1; outline: none; color: #1B2A3B; }
+  .search-bar input::placeholder { color: #C4CDD6; }
+  .meal-section { }
+  .meal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .meal-name { font-size: 12px; font-weight: 600; color: #1B2A3B; }
+  .meal-cals { font-size: 11px; color: #9BA8B5; }
+  .food-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F0F2F5; }
+  .food-item:last-child { border-bottom: none; }
+  .food-name { font-size: 13px; color: #1B2A3B; font-weight: 500; }
+  .food-detail { font-size: 11px; color: #9BA8B5; margin-top: 1px; }
+  .food-cal { font-size: 13px; font-weight: 600; color: #1B5E9B; }
+  .add-btn { width: 20px; height: 20px; border-radius: 50%; background: #1B5E9B; border: none; color: #fff; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: 6px; flex-shrink: 0; }
+  .macro-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .macro-card { background: #fff; border-radius: 12px; padding: 10px; text-align: center; }
+  .macro-val { font-size: 16px; font-weight: 700; color: #1B2A3B; }
+  .macro-lbl { font-size: 9px; color: #9BA8B5; margin-top: 1px; }
+  .macro-bar { height: 4px; border-radius: 2px; margin-top: 6px; }
+
+  /* ── PAGE 3: WORKOUT ── */
+  .workout-hero { background: #1B5E9B; border-radius: 16px; padding: 14px; color: #fff; }
+  .workout-tag { font-size: 10px; background: rgba(255,255,255,0.2); display: inline-block; padding: 3px 8px; border-radius: 20px; margin-bottom: 6px; }
+  .workout-title { font-size: 16px; font-weight: 700; }
+  .workout-meta { display: flex; gap: 12px; margin-top: 8px; }
+  .workout-meta-item { font-size: 11px; color: rgba(255,255,255,0.8); }
+  .exercise-item { display: flex; align-items: center; gap: 10px; }
+  .ex-num { width: 24px; height: 24px; border-radius: 50%; background: #EBF3FF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #1B5E9B; flex-shrink: 0; }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 13px; font-weight: 600; color: #1B2A3B; }
+  .ex-detail { font-size: 11px; color: #9BA8B5; margin-top: 1px; }
+  .ex-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #E8ECF0; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .ex-check.done { background: #27AE7A; border-color: #27AE7A; }
+  .diff-row { display: flex; gap: 6px; }
+  .diff-btn { flex: 1; text-align: center; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; }
+  .diff-btn.easy { background: #EAF5EE; color: #27AE7A; }
+  .diff-btn.mid { background: #EBF3FF; color: #1B5E9B; }
+  .diff-btn.hard { background: #FFF0EB; color: #D85A30; }
+
+  /* ── PAGE 4: MEALS ── */
+  .meal-card-big { background: #fff; border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 10px; }
+  .meal-icon-big { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .meal-info { flex: 1; }
+  .meal-title-big { font-size: 13px; font-weight: 700; color: #1B2A3B; }
+  .meal-desc { font-size: 11px; color: #9BA8B5; margin-top: 1px; }
+  .meal-cal-badge { font-size: 11px; font-weight: 600; background: #EBF3FF; color: #1B5E9B; padding: 3px 8px; border-radius: 8px; }
+  .macro-pills { display: flex; gap: 4px; margin-top: 6px; }
+  .macro-pill { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 600; }
+  .pill-p { background: #EBF3FF; color: #1B5E9B; }
+  .pill-c { background: #EAF5EE; color: #27AE7A; }
+  .pill-f { background: #FFF0EB; color: #D85A30; }
+
+  /* ── PAGE 5: PROGRESS ── */
+  .goal-card { background: #1B5E9B; border-radius: 16px; padding: 14px; color: #fff; }
+  .goal-label { font-size: 11px; color: rgba(255,255,255,0.7); }
+  .goal-val { font-size: 28px; font-weight: 700; margin-top: 2px; }
+  .goal-sub { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+  .goal-bar-outer { height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; margin-top: 10px; }
+  .goal-bar-inner { height: 6px; background: #fff; border-radius: 3px; }
+  .week-row { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .day-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .day-bar-wrap { height: 60px; display: flex; align-items: flex-end; width: 100%; }
+  .day-bar { width: 100%; border-radius: 4px 4px 0 0; }
+  .day-name { font-size: 9px; color: #9BA8B5; }
+  .day-val { font-size: 9px; font-weight: 600; color: #1B2A3B; }
+  .hist-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F2F5; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-date { font-size: 12px; color: #1B2A3B; font-weight: 500; }
+  .hist-sub { font-size: 10px; color: #9BA8B5; }
+  .hist-val { font-size: 13px; font-weight: 700; color: #27AE7A; }
+
+  /* ── PAGE 6: NOTIFICATIONS ── */
+  .notif-item { display: flex; gap: 10px; align-items: flex-start; }
+  .notif-dot-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .notif-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .notif-line { width: 2px; flex: 1; background: #F0F2F5; margin: 4px 0; }
+  .notif-body { flex: 1; padding-bottom: 14px; }
+  .notif-title { font-size: 13px; font-weight: 600; color: #1B2A3B; }
+  .notif-msg { font-size: 11px; color: #9BA8B5; margin-top: 2px; line-height: 1.4; }
+  .notif-time { font-size: 10px; color: #C4CDD6; margin-top: 3px; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F0F2F5; }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-lbl { font-size: 13px; color: #1B2A3B; font-weight: 500; }
+  .toggle-sub { font-size: 10px; color: #9BA8B5; margin-top: 1px; }
+  .toggle { width: 38px; height: 22px; border-radius: 11px; position: relative; cursor: pointer; flex-shrink: 0; }
+  .toggle input { display: none; }
+  .toggle-track { width: 100%; height: 100%; border-radius: 11px; background: #E8ECF0; display: block; position: relative; transition: background 0.2s; }
+  .toggle input:checked + .toggle-track { background: #1B5E9B; }
+  .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.2s; }
+  .toggle input:checked ~ .toggle-thumb { left: 19px; }
+  .nav-btn.active .nav-label { color: #1B5E9B; font-weight: 600; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<h2 class="sr-only">FitPulse mobile app UI/UX prototype with six interactive screens: Home Dashboard, Food Logging, Workout Plan, Meal Suggestions, Progress, and Notifications.</h2>
+
+<div class="wrap">
+  <p class="screen-label">Tap the nav icons to switch screens</p>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+
+      <!-- ══════════ PAGE 1: HOME ══════════ -->
+      <div class="page active" id="page-home">
+        <div class="home-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="home-greeting">Good morning,</div>
+              <div class="home-name">Omar 👋</div>
+              <div class="home-date">Tuesday, April 28</div>
+            </div>
+            <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;">O</div>
+          </div>
+        </div>
+        <div class="content">
+          <!-- Ring -->
+          <div class="card" style="align-items:center;">
+            <div class="card-title">Calorie Balance</div>
+            <div class="cal-ring-wrap">
+              <svg width="120" height="120" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#F0F2F5" stroke-width="10"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#27AE7A" stroke-width="10" stroke-dasharray="220 314" stroke-dashoffset="78" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                <circle cx="60" cy="60" r="38" fill="none" stroke="#F0F2F5" stroke-width="8"/>
+                <circle cx="60" cy="60" r="38" fill="none" stroke="#1B5E9B" stroke-width="8" stroke-dasharray="168 239" stroke-dashoffset="60" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                <text x="60" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2A3B" font-family="DM Sans">1,840</text>
+                <text x="60" y="70" text-anchor="middle" font-size="10" fill="#9BA8B5" font-family="DM Sans">kcal left</text>
+              </svg>
+              <div class="ring-labels">
+                <div class="ring-label"><div class="ring-label-val" style="color:#27AE7A;">2,200</div><div class="ring-label-txt">Burned</div></div>
+                <div class="ring-label"><div class="ring-label-val" style="color:#1B5E9B;">360</div><div class="ring-label-txt">Consumed</div></div>
+              </div>
+            </div>
+          </div>
+          <!-- Stats -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon" style="background:#EBF3FF;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2C8 2 5 5.5 5 8.5C5 10.4 6.34 12 8 12C9.66 12 11 10.4 11 8.5C11 5.5 8 2 8 2Z" fill="#1B5E9B"/></svg>
+              </div>
+              <div class="stat-val">9,240</div>
+              <div class="stat-label">Steps today</div>
+              <div class="stat-bar-wrap"><div class="stat-bar" style="width:92%;background:#1B5E9B;"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:#FFEEF0;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3C8 3 4 5 4 9C4 11.2 5.8 13 8 13C10.2 13 12 11.2 12 9C12 5 8 3 8 3Z" fill="#E24B4A"/></svg>
+              </div>
+              <div class="stat-val">78 <span style="font-size:11px;font-weight:400;color:#9BA8B5;">bpm</span></div>
+              <div class="stat-label">Heart Rate</div>
+              <div class="stat-bar-wrap"><div class="stat-bar" style="width:65%;background:#E24B4A;"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:#EAF5EE;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8L6 11L13 5" stroke="#27AE7A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="stat-val">2,200</div>
+              <div class="stat-label">Kcal burned</div>
+              <div class="stat-bar-wrap"><div class="stat-bar" style="width:78%;background:#27AE7A;"></div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:#FFF5E8;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="2" rx="1" fill="#EF9F27"/><rect x="7" y="3" width="2" height="10" rx="1" fill="#EF9F27"/></svg>
+              </div>
+              <div class="stat-val">360</div>
+              <div class="stat-label">Kcal in</div>
+              <div class="stat-bar-wrap"><div class="stat-bar" style="width:16%;background:#EF9F27;"></div></div>
+            </div>
+          </div>
+          <!-- Sync -->
+          <div class="sync-row">
+            <div>
+              <div class="sync-text">Watch synced 4 min ago</div>
+              <div style="font-size:10px;color:#9BA8B5;">Apple Watch Series 9</div>
+            </div>
+            <button class="sync-btn">Sync Now</button>
+          </div>
+        </div>
+        <!-- nav -->
+        <div class="nav" id="nav-home"></div>
+      </div>
+
+      <!-- ══════════ PAGE 2: FOOD LOG ══════════ -->
+      <div class="page" id="page-food">
+        <div class="page-header" style="background:#F5F7FA;">
+          <div class="page-title">Food Log</div>
+          <div class="page-sub">Tuesday, April 28</div>
+        </div>
+        <div class="content">
+          <div class="search-bar">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4" stroke="#C4CDD6" stroke-width="1.5"/><path d="M9.5 9.5L12 12" stroke="#C4CDD6" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input placeholder="Search food or scan barcode..." />
+          </div>
+          <!-- Macros -->
+          <div class="macro-row">
+            <div class="macro-card"><div class="macro-val" style="color:#1B5E9B;">42g</div><div class="macro-lbl">Protein</div><div class="macro-bar" style="background:#EBF3FF;"><div style="width:35%;height:4px;border-radius:2px;background:#1B5E9B;"></div></div></div>
+            <div class="macro-card"><div class="macro-val" style="color:#27AE7A;">68g</div><div class="macro-lbl">Carbs</div><div class="macro-bar" style="background:#EAF5EE;"><div style="width:55%;height:4px;border-radius:2px;background:#27AE7A;"></div></div></div>
+            <div class="macro-card"><div class="macro-val" style="color:#D85A30;">12g</div><div class="macro-lbl">Fat</div><div class="macro-bar" style="background:#FFF0EB;"><div style="width:24%;height:4px;border-radius:2px;background:#D85A30;"></div></div></div>
+          </div>
+          <!-- Breakfast -->
+          <div class="card">
+            <div class="meal-head"><span class="meal-name">Breakfast</span><span class="meal-cals">220 kcal</span></div>
+            <div class="food-item"><div><div class="food-name">Oatmeal with banana</div><div class="food-detail">1 bowl · 300g</div></div><div style="display:flex;align-items:center;"><span class="food-cal">220</span><button class="add-btn">+</button></div></div>
+          </div>
+          <!-- Lunch -->
+          <div class="card">
+            <div class="meal-head"><span class="meal-name">Lunch</span><span class="meal-cals">140 kcal</span></div>
+            <div class="food-item"><div><div class="food-name">Grilled chicken salad</div><div class="food-detail">1 plate · 250g</div></div><div style="display:flex;align-items:center;"><span class="food-cal">140</span><button class="add-btn">+</button></div></div>
+            <div class="food-item"><div><div class="food-name">Whole wheat bread</div><div class="food-detail">2 slices · 60g</div></div><div style="display:flex;align-items:center;"><span class="food-cal">—</span><button class="add-btn">+</button></div></div>
+          </div>
+          <!-- Add meal -->
+          <button style="background:none;border:2px dashed #D8E4F0;border-radius:14px;padding:12px;width:100%;font-size:13px;color:#9BA8B5;cursor:pointer;">+ Add Dinner / Snack</button>
+        </div>
+        <div class="nav" id="nav-food"></div>
+      </div>
+
+      <!-- ══════════ PAGE 3: WORKOUT ══════════ -->
+      <div class="page" id="page-workout">
+        <div class="page-header" style="background:#F5F7FA;">
+          <div class="page-title">Workout Plan</div>
+          <div class="page-sub">Today's session</div>
+        </div>
+        <div class="content">
+          <div class="workout-hero">
+            <div class="workout-tag">Beginner · Full Body</div>
+            <div class="workout-title">Morning Power Circuit</div>
+            <div class="workout-meta">
+              <span class="workout-meta-item">30 min</span>
+              <span class="workout-meta-item">·</span>
+              <span class="workout-meta-item">~280 kcal</span>
+              <span class="workout-meta-item">·</span>
+              <span class="workout-meta-item">6 exercises</span>
+            </div>
+          </div>
+          <!-- Exercises -->
+          <div class="card" style="gap:12px;display:flex;flex-direction:column;">
+            <div class="card-title">Exercises</div>
+            <div class="exercise-item"><div class="ex-num">1</div><div class="ex-info"><div class="ex-name">Jumping Jacks</div><div class="ex-detail">3 sets · 45 sec</div></div><div class="ex-check done" onclick="this.classList.toggle('done')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6L5 9L10 3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+            <div class="exercise-item"><div class="ex-num">2</div><div class="ex-info"><div class="ex-name">Push-Ups</div><div class="ex-detail">3 sets · 12 reps</div></div><div class="ex-check done" onclick="this.classList.toggle('done')"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6L5 9L10 3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+            <div class="exercise-item"><div class="ex-num">3</div><div class="ex-info"><div class="ex-name">Bodyweight Squats</div><div class="ex-detail">3 sets · 15 reps</div></div><div class="ex-check" onclick="this.classList.toggle('done')"></div></div>
+            <div class="exercise-item"><div class="ex-num">4</div><div class="ex-info"><div class="ex-name">Plank Hold</div><div class="ex-detail">3 sets · 30 sec</div></div><div class="ex-check" onclick="this.classList.toggle('done')"></div></div>
+            <div class="exercise-item"><div class="ex-num">5</div><div class="ex-info"><div class="ex-name">Lunges</div><div class="ex-detail">3 sets · 10 each leg</div></div><div class="ex-check" onclick="this.classList.toggle('done')"></div></div>
+            <div class="exercise-item"><div class="ex-num">6</div><div class="ex-info"><div class="ex-name">Mountain Climbers</div><div class="ex-detail">3 sets · 40 sec</div></div><div class="ex-check" onclick="this.classList.toggle('done')"></div></div>
+          </div>
+          <!-- Difficulty -->
+          <div class="card">
+            <div class="card-title">How was this?</div>
+            <div class="diff-row">
+              <button class="diff-btn easy">Too Easy</button>
+              <button class="diff-btn mid" style="border:2px solid #1B5E9B;">Just Right</button>
+              <button class="diff-btn hard">Too Hard</button>
+            </div>
+          </div>
+        </div>
+        <div class="nav" id="nav-workout"></div>
+      </div>
+
+      <!-- ══════════ PAGE 4: MEALS ══════════ -->
+      <div class="page" id="page-meals">
+        <div class="page-header" style="background:#F5F7FA;">
+          <div class="page-title">Meal Suggestions</div>
+          <div class="page-sub">Daily recommended meals</div>
+        </div>
+        <div class="content">
+          <div style="display:flex;gap:6px;">
+            <div style="flex:1;text-align:center;padding:7px;border-radius:10px;background:#1B5E9B;font-size:11px;font-weight:600;color:#fff;">Target: 2,000 kcal</div>
+            <div style="flex:1;text-align:center;padding:7px;border-radius:10px;background:#EAF5EE;font-size:11px;font-weight:600;color:#27AE7A;">Remaining: 1,640</div>
+          </div>
+          <div class="card-title" style="margin:0;">Breakfast</div>
+          <div class="meal-card-big"><div class="meal-icon-big" style="background:#FFF5E8;">🥣</div><div class="meal-info"><div class="meal-title-big">Oatmeal with Honey & Banana</div><div class="meal-desc">High fiber · Slow energy release</div><div class="macro-pills"><span class="macro-pill pill-p">P: 8g</span><span class="macro-pill pill-c">C: 52g</span><span class="macro-pill pill-f">F: 4g</span></div></div><div class="meal-cal-badge">320 kcal</div></div>
+          <div class="card-title" style="margin:0;">Lunch</div>
+          <div class="meal-card-big"><div class="meal-icon-big" style="background:#EAF5EE;">🥗</div><div class="meal-info"><div class="meal-title-big">Grilled Chicken & Quinoa Bowl</div><div class="meal-desc">High protein · Balanced macros</div><div class="macro-pills"><span class="macro-pill pill-p">P: 42g</span><span class="macro-pill pill-c">C: 38g</span><span class="macro-pill pill-f">F: 9g</span></div></div><div class="meal-cal-badge">480 kcal</div></div>
+          <div class="card-title" style="margin:0;">Dinner</div>
+          <div class="meal-card-big"><div class="meal-icon-big" style="background:#EBF3FF;">🐟</div><div class="meal-info"><div class="meal-title-big">Baked Salmon with Vegetables</div><div class="meal-desc">Omega-3 rich · Light dinner</div><div class="macro-pills"><span class="macro-pill pill-p">P: 38g</span><span class="macro-pill pill-c">C: 22g</span><span class="macro-pill pill-f">F: 14g</span></div></div><div class="meal-cal-badge">560 kcal</div></div>
+          <div class="card-title" style="margin:0;">Snack</div>
+          <div class="meal-card-big"><div class="meal-icon-big" style="background:#FFEEF0;">🍎</div><div class="meal-info"><div class="meal-title-big">Apple with Almond Butter</div><div class="meal-desc">Natural sugars · Healthy fats</div><div class="macro-pills"><span class="macro-pill pill-p">P: 4g</span><span class="macro-pill pill-c">C: 26g</span><span class="macro-pill pill-f">F: 8g</span></div></div><div class="meal-cal-badge">190 kcal</div></div>
+        </div>
+        <div class="nav" id="nav-meals"></div>
+      </div>
+
+      <!-- ══════════ PAGE 5: PROGRESS ══════════ -->
+      <div class="page" id="page-progress">
+        <div class="page-header" style="background:#F5F7FA;">
+          <div class="page-title">Progress</div>
+          <div class="page-sub">Goal progress & history</div>
+        </div>
+        <div class="content">
+          <div class="goal-card">
+            <div class="goal-label">Weight Goal</div>
+            <div class="goal-val">-3.2 kg</div>
+            <div class="goal-sub">Target: -5 kg · 64% achieved</div>
+            <div class="goal-bar-outer"><div class="goal-bar-inner" style="width:64%;"></div></div>
+          </div>
+          <!-- Weekly steps chart -->
+          <div class="card">
+            <div class="card-title">Weekly Steps</div>
+            <div class="week-row">
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:75%;background:#1B5E9B;"></div></div><div class="day-name">Mon</div><div class="day-val">8.2k</div></div>
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:60%;background:#1B5E9B;"></div></div><div class="day-name">Tue</div><div class="day-val">6.5k</div></div>
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:90%;background:#1B5E9B;"></div></div><div class="day-name">Wed</div><div class="day-val">9.8k</div></div>
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:50%;background:#C4D8EE;"></div></div><div class="day-name">Thu</div><div class="day-val">5.4k</div></div>
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:100%;background:#27AE7A;"></div></div><div class="day-name">Fri</div><div class="day-val">10k+</div></div>
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:80%;background:#1B5E9B;"></div></div><div class="day-name">Sat</div><div class="day-val">8.7k</div></div>
+              <div class="day-col"><div class="day-bar-wrap"><div class="day-bar" style="height:92%;background:#27AE7A;border:2px solid #1B5E9B;"></div></div><div class="day-name">Today</div><div class="day-val">9.2k</div></div>
+            </div>
+          </div>
+          <!-- History -->
+          <div class="card">
+            <div class="card-title">Recent Activity</div>
+            <div class="hist-item"><div><div class="hist-date">Today</div><div class="hist-sub">9,240 steps · 2,200 kcal</div></div><div class="hist-val">+Goal</div></div>
+            <div class="hist-item"><div><div class="hist-date">Yesterday</div><div class="hist-sub">8,700 steps · 2,050 kcal</div></div><div class="hist-val">+Goal</div></div>
+            <div class="hist-item"><div><div class="hist-date">Apr 26</div><div class="hist-sub">6,500 steps · 1,840 kcal</div></div><div style="font-size:13px;font-weight:700;color:#EF9F27;">~Goal</div></div>
+            <div class="hist-item"><div><div class="hist-date">Apr 25</div><div class="hist-sub">5,400 steps · 1,620 kcal</div></div><div style="font-size:13px;font-weight:700;color:#E24B4A;">-Goal</div></div>
+          </div>
+        </div>
+        <div class="nav" id="nav-progress"></div>
+      </div>
+
+      <!-- ══════════ PAGE 6: NOTIFICATIONS ══════════ -->
+      <div class="page" id="page-notif">
+        <div class="page-header" style="background:#F5F7FA;">
+          <div class="page-title">Notifications</div>
+          <div class="page-sub">Reminders & alerts</div>
+        </div>
+        <div class="content">
+          <!-- Settings toggles -->
+          <div class="card">
+            <div class="card-title">Preferences</div>
+            <div class="toggle-row"><div><div class="toggle-lbl">Meal Reminders</div><div class="toggle-sub">Log breakfast, lunch, dinner</div></div><label class="toggle"><input type="checkbox" checked onchange="syncThumb(this)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-lbl">Workout Alerts</div><div class="toggle-sub">Daily workout reminder at 7:00 AM</div></div><label class="toggle"><input type="checkbox" checked onchange="syncThumb(this)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-lbl">Step Goal Nudge</div><div class="toggle-sub">Alert when below 50% by 8 PM</div></div><label class="toggle"><input type="checkbox" onchange="syncThumb(this)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+            <div class="toggle-row"><div><div class="toggle-lbl">Weekly Report</div><div class="toggle-sub">Every Sunday morning</div></div><label class="toggle"><input type="checkbox" checked onchange="syncThumb(this)"><span class="toggle-track"></span><span class="toggle-thumb"></span></label></div>
+          </div>
+          <!-- Recent notifications -->
+          <div class="card">
+            <div class="card-title">Recent</div>
+            <div style="display:flex;flex-direction:column;">
+              <div class="notif-item"><div class="notif-dot-wrap"><div class="notif-dot" style="background:#27AE7A;"></div><div class="notif-line"></div></div><div class="notif-body"><div class="notif-title">Step goal almost reached!</div><div class="notif-msg">You're at 9,240 steps. Only 760 more to hit your 10,000 daily goal.</div><div class="notif-time">10 min ago</div></div></div>
+              <div class="notif-item"><div class="notif-dot-wrap"><div class="notif-dot" style="background:#1B5E9B;"></div><div class="notif-line"></div></div><div class="notif-body"><div class="notif-title">Lunch reminder</div><div class="notif-msg">Don't forget to log your lunch. Your meal suggestion is ready.</div><div class="notif-time">1 hr ago</div></div></div>
+              <div class="notif-item"><div class="notif-dot-wrap"><div class="notif-dot" style="background:#EF9F27;"></div><div class="notif-line"></div></div><div class="notif-body"><div class="notif-title">Workout time!</div><div class="notif-msg">Your Morning Power Circuit is ready. 30 min · ~280 kcal.</div><div class="notif-time">7:00 AM</div></div></div>
+              <div class="notif-item"><div class="notif-dot-wrap"><div class="notif-dot" style="background:#9BA8B5;"></div></div><div class="notif-body"><div class="notif-title">Weekly report ready</div><div class="notif-msg">You hit your step goal 5 out of 7 days last week. Great work!</div><div class="notif-time">Apr 27</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="nav" id="nav-notif"></div>
+      </div>
+
+    </div><!-- /screen -->
+  </div><!-- /phone -->
+</div>
+
+<script>
+const pages = ['home','food','workout','meals','progress','notif'];
+const icons = [
+  `<svg viewBox="0 0 16 16" fill="none"><path d="M2 8L8 2L14 8V14H10V10H6V14H2V8Z" fill="#9BA8B5"/></svg>`,
+  `<svg viewBox="0 0 16 16" fill="none"><rect x="3" y="3" width="10" height="10" rx="2" stroke="#9BA8B5" stroke-width="1.5"/><path d="M6 8H10M8 6V10" stroke="#9BA8B5" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="#9BA8B5" stroke-width="1.5"/><path d="M8 5V8L10 10" stroke="#9BA8B5" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 16 16" fill="none"><path d="M4 8C4 5.8 5.8 4 8 4C10.2 4 12 5.8 12 8C12 10.2 10.2 12 8 12C5.8 12 4 10.2 4 8Z" stroke="#9BA8B5" stroke-width="1.5"/><path d="M8 6V8L9.5 9.5" stroke="#9BA8B5" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 16 16" fill="none"><path d="M3 12V10L6 7L9 9L13 5V7" stroke="#9BA8B5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  `<svg viewBox="0 0 16 16" fill="none"><path d="M8 3C8 3 4 5.5 4 9C4 11.2 5.8 13 8 13C10.2 13 12 11.2 12 9C12 5.5 8 3 8 3Z" stroke="#9BA8B5" stroke-width="1.5"/></svg>`
+];
+const labels = ['Home','Food','Workout','Meals','Progress','Alerts'];
+
+function buildNav(id, active) {
+  const navEl = document.getElementById('nav-' + id);
+  navEl.innerHTML = '';
+  pages.forEach((pg, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn' + (pg === active ? ' active' : '');
+    btn.innerHTML = `<div class="nav-icon">${icons[i]}</div><span class="nav-label">${labels[i]}</span>`;
+    btn.onclick = () => switchPage(pg);
+    navEl.appendChild(btn);
+  });
+}
+
+function switchPage(pg) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pg).classList.add('active');
+}
+
+pages.forEach(pg => buildNav(pg, pg));
+
+function syncThumb(input) {
+  const label = input.closest('label');
+  const thumb = label.querySelector('.toggle-thumb');
+  thumb.style.left = input.checked ? '19px' : '3px';
+}
+document.querySelectorAll('.toggle input').forEach(inp => syncThumb(inp));
+</script>
